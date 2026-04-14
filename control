@@ -1,6 +1,6 @@
 Package: dev.playday3008.lowerinstall
 Name: LowerInstall
-Version: 1.4.0
+Version: 1.5.0
 Architecture: iphoneos-arm
 Depends: mobilesubstrate, preferenceloader, firmware (>= 5.0)
 Conflicts: com.julioverne.lowerinstall

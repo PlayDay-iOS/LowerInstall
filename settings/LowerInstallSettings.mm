@@ -204,7 +204,14 @@ static void LIRespring(void) {
         // 9. empty group spacer
         [specifiers addObject:[PSSpecifier emptyGroupSpecifier]];
 
-        // 9. Reset link
+        // 9. Clear App Store cache
+        spec = [PSSpecifier preferenceSpecifierNamed:@"Clear App Store cache"
+                                              target:self set:NULL get:NULL
+                                              detail:Nil cell:PSLinkCell edit:Nil];
+        spec->action = @selector(clearAppStoreCache);
+        [specifiers addObject:spec];
+
+        // 10. Reset link
         spec = [PSSpecifier preferenceSpecifierNamed:@"Reset settings"
                                               target:self set:NULL get:NULL
                                               detail:Nil cell:PSLinkCell edit:Nil];
@@ -278,6 +285,18 @@ static void LIRespring(void) {
         [alert show];
 #pragma clang diagnostic pop
     }
+}
+
+- (void)clearAppStoreCache {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *path in @[
+        @"/var/mobile/Library/Caches/com.apple.appstored",
+        @"/var/mobile/Library/Caches/com.apple.itunesstored",
+    ]) {
+        [fm removeItemAtPath:path error:nil];
+    }
+    LIKillProcessByName("appstored");
+    LIKillProcessByName("itunesstored");
 }
 
 - (void)reset {

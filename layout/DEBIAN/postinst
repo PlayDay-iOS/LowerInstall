@@ -4,7 +4,7 @@ cydia=($CYDIA)
 
 # Kill tweaked daemons so launchd respawns them under Substrate.
 #  - installd      : always present, lazy-launched on install.
-#  - itunesstored  : iOS 9 only (absent on iOS 10+).
+#  - itunesstored  : always present.
 #  - appstored     : iOS 10+ only (absent on iOS 9).
 # SIGTERM so daemons can flush state; launchd respawns on any exit.
 killall installd     2>/dev/null || true

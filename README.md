@@ -11,7 +11,7 @@ Two independent checks reject newer-iOS apps on older iOS:
 - **Install-time.** `installd` validates the IPA's `Info.plist` against the
   running device and OS (family, thinning, `MinimumOSVersion`, metadata). A
   mismatch returns an error before the app is copied to `/var/containers`.
-- **Store delivery.** The App Store client (`itunesstored` on iOS 9,
+- **Store delivery.** The App Store client (`itunesstored`, plus
   `appstored` on iOS 10+) advertises its running OS/device in the
   `User-Agent` header. Apple's metadata servers use this to pick which
   IPA variant to return; newer apps simply aren't served to older UAs.
@@ -105,8 +105,8 @@ Settings pane: **Settings → LowerInstall**.
 | Store User-Agent spoofing         | on      | controls the `NSMutableURLRequest` hook |
 | iOS Version (spoofed)             | current | empty falls back to current |
 | Device (spoofed)                  | current | e.g. `iPhone11,8` |
-| Reset settings                    | —       | clears all preferences, prompts respring |
 | Clear App Store cache             | —       | clears the store daemons' caches and restarts them |
+| Reset settings                    | —       | clears all preferences, prompts respring |
 
 Changes are applied immediately via Darwin notification — no respring
 required for toggle changes; the reset button prompts one because reading
@@ -117,8 +117,8 @@ an empty state at hook time is indistinguishable from "defaults".
 ### Injection targets (Substrate filter)
 
 - `installd` — the MobileInstallation daemon.
-- `itunesstored` — iTunes Store / App Store metadata client on iOS 9.
-- `appstored` — App Store metadata client on iOS 10+.
+- `itunesstored` — iTunes Store / App Store metadata client.
+- `appstored` — App Store daemon on iOS 10+.
 
 ### Install-time hooks
 
@@ -141,9 +141,11 @@ an empty state at hook time is indistinguishable from "defaults".
 
 ### Activation
 
-`postinst` and `/etc/rc.d/lowerinstall` both `killall -9` the three tweaked
+`postinst` and `/etc/rc.d/lowerinstall` both `killall` the three tweaked
 daemons. launchd respawns them, Substrate injects the dylib, hooks take
-effect. No respring or reboot needed.
+effect. No respring or reboot needed. Some jailbreaks never run `/etc/rc.d`
+(procyon, for example), so a LaunchDaemon restarts the two store daemons at
+boot as well. `postrm` restarts all three without the tweak.
 
 ## Prior art
 

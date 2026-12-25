@@ -1,0 +1,7 @@
+#!/bin/sh
+# Restart the daemons without the tweak. Upgrades are handled by postinst.
+case "$1" in remove|purge) ;; *) exit 0 ;; esac
+killall installd     2>/dev/null || true
+killall itunesstored 2>/dev/null || true
+killall appstored    2>/dev/null || true
+exit 0

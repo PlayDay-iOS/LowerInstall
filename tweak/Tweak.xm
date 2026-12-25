@@ -10,8 +10,8 @@
  *
  *   B. Store hooks (NSMutableURLRequest -setValue:forHTTPHeaderField:)
  *      rewrite outgoing User-Agent so Apple's metadata servers return IPAs
- *      for a spoofed iOS / device pair.  Runs in itunesstored (iOS 9) and
- *      appstored (iOS 10+).
+ *      for a spoofed iOS / device pair.  Runs in itunesstored and, on
+ *      iOS 10+, appstored.
  *
  * Preferences plist:
  *   /var/mobile/Library/Preferences/dev.playday3008.lowerinstall.plist

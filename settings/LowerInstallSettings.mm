@@ -290,13 +290,42 @@ static void LIRespring(void) {
 - (void)clearAppStoreCache {
     NSFileManager *fm = [NSFileManager defaultManager];
     for (NSString *path in @[
+        // daemon caches
         @"/var/mobile/Library/Caches/com.apple.appstored",
         @"/var/mobile/Library/Caches/com.apple.itunesstored",
+        // app caches (system-wide)
+        @"/var/mobile/Library/Caches/com.apple.iTunesStore",
+        @"/var/mobile/Library/Caches/com.apple.AppStore",
+        @"/var/mobile/Library/Caches/com.apple.MobileStore",
+        @"/var/mobile/Library/Caches/com.apple.storeservices",
+        // list of available updates; the other databases in this directory
+        // hold purchases in progress and must stay
+        @"/var/mobile/Library/com.apple.itunesstored/updates.sqlitedb",
+        @"/var/mobile/Library/com.apple.itunesstored/updates.sqlitedb-wal",
+        @"/var/mobile/Library/com.apple.itunesstored/updates.sqlitedb-shm",
+        // web storage of the store pages
+        @"/var/mobile/Library/com.apple.iTunesStore",
     ]) {
         [fm removeItemAtPath:path error:nil];
     }
+    // Clear App Store app container caches (UUID varies per device)
+    NSString *appsDir = @"/var/mobile/Containers/Data/Application";
+    for (NSString *uuid in [fm contentsOfDirectoryAtPath:appsDir error:nil]) {
+        NSString *base = [appsDir stringByAppendingPathComponent:uuid];
+        for (NSString *sub in @[
+            @"Library/Caches/com.apple.AppStore",
+            @"Library/Caches/com.apple.iTunesStore",
+        ]) {
+            NSString *full = [base stringByAppendingPathComponent:sub];
+            BOOL isDir = NO;
+            if ([fm fileExistsAtPath:full isDirectory:&isDir] && isDir) {
+                [fm removeItemAtPath:full error:nil];
+            }
+        }
+    }
     LIKillProcessByName("appstored");
     LIKillProcessByName("itunesstored");
+    LIKillProcessByName("AppStore");
 }
 
 - (void)reset {

@@ -48,6 +48,19 @@ static BOOL g_hooksStore    = YES;
 
 static NSObject *g_lock;
 
+// An exception in here would crash the daemon on every launch, so values of the
+// wrong type count as missing.
+static BOOL boolPref(NSDictionary *prefs, NSString *key) {
+    id value = [prefs objectForKey:key];
+    return [value isKindOfClass:[NSNumber class]] ? [value boolValue] : YES;
+}
+
+// The settings pane saves a cleared field as an empty string
+static NSString *stringPref(NSDictionary *prefs, NSString *key, NSString *fallback) {
+    id value = [prefs objectForKey:key];
+    return [value isKindOfClass:[NSString class]] && [value length] ? value : fallback;
+}
+
 static void settingsChanged(CFNotificationCenterRef center,
                             void *observer,
                             CFStringRef name,
@@ -57,13 +70,12 @@ static void settingsChanged(CFNotificationCenterRef center,
     @autoreleasepool {
         NSDictionary *p = [NSDictionary dictionaryWithContentsOfFile:@PLIST_PATH] ?: @{};
 
-        g_enabled       = [(p[@"Enabled"]       ?: @YES) boolValue];
-        g_hooksInstalld = [(p[@"HooksInstalld"] ?: @YES) boolValue];
-        g_hooksStore    = [(p[@"HooksStore"]    ?: @YES) boolValue];
+        g_enabled       = boolPref(p, @"Enabled");
+        g_hooksInstalld = boolPref(p, @"HooksInstalld");
+        g_hooksStore    = boolPref(p, @"HooksStore");
 
-        // The settings pane saves a cleared field as an empty string
-        NSString *sd = [p[@"SpoofDevice"]  length] ? p[@"SpoofDevice"]  : g_state.currentDevice;
-        NSString *sv = [p[@"SpoofVersion"] length] ? p[@"SpoofVersion"] : g_state.currentVersion;
+        NSString *sd = stringPref(p, @"SpoofDevice",  g_state.currentDevice);
+        NSString *sv = stringPref(p, @"SpoofVersion", g_state.currentVersion);
         @synchronized(g_lock) {
             [g_state.spoofDevice  release]; g_state.spoofDevice  = [sd copy];
             [g_state.spoofVersion release]; g_state.spoofVersion = [sv copy];
@@ -281,7 +293,7 @@ static void settingsChanged(CFNotificationCenterRef center,
     g_state.currentDevice  = [[NSString alloc] initWithUTF8String:systemInfo.machine];
     NSDictionary *sysVer = [NSDictionary dictionaryWithContentsOfFile:
         @"/System/Library/CoreServices/SystemVersion.plist"];
-    g_state.currentVersion = [sysVer[@"ProductVersion"] copy];
+    g_state.currentVersion = [[sysVer objectForKey:@"ProductVersion"] copy];
 
     g_lock = [NSObject new];
 

@@ -61,8 +61,9 @@ static void settingsChanged(CFNotificationCenterRef center,
         g_hooksInstalld = [(p[@"HooksInstalld"] ?: @YES) boolValue];
         g_hooksStore    = [(p[@"HooksStore"]    ?: @YES) boolValue];
 
-        NSString *sd = p[@"SpoofDevice"]  ?: g_state.currentDevice;
-        NSString *sv = p[@"SpoofVersion"] ?: g_state.currentVersion;
+        // The settings pane saves a cleared field as an empty string
+        NSString *sd = [p[@"SpoofDevice"]  length] ? p[@"SpoofDevice"]  : g_state.currentDevice;
+        NSString *sv = [p[@"SpoofVersion"] length] ? p[@"SpoofVersion"] : g_state.currentVersion;
         @synchronized(g_lock) {
             [g_state.spoofDevice  release]; g_state.spoofDevice  = [sd copy];
             [g_state.spoofVersion release]; g_state.spoofVersion = [sv copy];

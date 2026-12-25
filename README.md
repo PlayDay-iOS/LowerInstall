@@ -105,6 +105,7 @@ Settings pane: **Settings → LowerInstall**.
 | iOS Version (spoofed)             | current | empty falls back to current |
 | Device (spoofed)                  | current | e.g. `iPhone11,8` |
 | Reset settings                    | —       | clears all preferences, prompts respring |
+| Clear App Store cache             | —       | clears the store daemons' caches and restarts them |
 
 Changes are applied immediately via Darwin notification — no respring
 required for toggle changes; the reset button prompts one because reading

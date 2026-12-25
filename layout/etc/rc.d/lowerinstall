@@ -1,6 +1,7 @@
 #!/bin/sh
 # Boot-time activation, same rationale as postinst.  Catches jailbreaks
 # that finish Substrate init after launchd has started the daemons.
-killall installd     2>/dev/null || true
-killall itunesstored 2>/dev/null || true
-killall appstored    2>/dev/null || true
+# Also run by our LaunchDaemon, since not every jailbreak runs /etc/rc.d.
+for label in com.apple.mobile.installd com.apple.itunesstored com.apple.appstored; do
+    launchctl stop "$label" >/dev/null 2>&1 || true
+done

@@ -91,7 +91,7 @@ scp packages/*.deb root@<device>:/tmp/
 ssh root@<device> 'dpkg -i /tmp/dev.playday3008.lowerinstall_*.deb'
 ```
 
-The `postinst` kills `installd`, `itunesstored`, and `appstored` so
+The `postinst` stops `installd`, `itunesstored`, and `appstored` so
 launchd respawns them under Substrate. No respring or reboot needed.
 
 ## Settings
@@ -141,11 +141,12 @@ an empty state at hook time is indistinguishable from "defaults".
 
 ### Activation
 
-`postinst` and `/etc/rc.d/lowerinstall` both `killall` the three tweaked
-daemons. launchd respawns them, Substrate injects the dylib, hooks take
-effect. No respring or reboot needed. Some jailbreaks never run `/etc/rc.d`
-(procyon, for example), so a LaunchDaemon restarts the two store daemons at
-boot as well. `postrm` restarts all three without the tweak.
+`postinst` and `/etc/rc.d/lowerinstall` both `launchctl stop` the three tweaked
+daemons (`killall` is not enough, they ignore SIGTERM while busy). launchd
+respawns them, Substrate injects the dylib, hooks take effect. No respring or
+reboot needed. Some jailbreaks never run `/etc/rc.d` (procyon, for example), so
+a LaunchDaemon runs the same script at boot. `postrm` restarts all three
+without the tweak.
 
 ## Prior art
 

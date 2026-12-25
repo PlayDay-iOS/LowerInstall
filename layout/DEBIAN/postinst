@@ -2,14 +2,12 @@
 declare -a cydia
 cydia=($CYDIA)
 
-# Kill tweaked daemons so launchd respawns them under Substrate.
-#  - installd      : always present, lazy-launched on install.
-#  - itunesstored  : always present.
-#  - appstored     : iOS 10+ only (absent on iOS 9).
-# SIGTERM so daemons can flush state; launchd respawns on any exit.
-killall installd     2>/dev/null || true
-killall itunesstored 2>/dev/null || true
-killall appstored    2>/dev/null || true
+# Restart the tweaked daemons so they load the tweak. appstored only exists on
+# iOS 10+. They ignore a plain SIGTERM while they have work open, so killall is
+# not enough: launchctl stop kills them if they do not exit within a few seconds.
+for label in com.apple.mobile.installd com.apple.itunesstored com.apple.appstored; do
+    launchctl stop "$label" >/dev/null 2>&1 || true
+done
 
 # Tell the package manager no respring is required.
 if [[ ${CYDIA+@} ]]; then

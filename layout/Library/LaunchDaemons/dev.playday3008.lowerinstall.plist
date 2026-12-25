@@ -6,9 +6,8 @@
 	<string>dev.playday3008.lowerinstall</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>/usr/bin/killall</string>
-		<string>itunesstored</string>
-		<string>appstored</string>
+		<string>/bin/sh</string>
+		<string>/etc/rc.d/lowerinstall</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>

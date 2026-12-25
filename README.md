@@ -20,10 +20,11 @@ Two independent checks reject newer-iOS apps on older iOS:
 
 **A. `installd` bypasses.** Hook `MIBundle`, `MIInstallableBundle`,
 `MIExecutableBundle`, `MIPluginKitPluginBundle`, `MIDaemonConfiguration` to
-force device-family / thinning / metadata validation to report success. The
-`-supportedDevices` hook injects the running device into the supported list
-rather than spoofing — the goal is "treat this device as supported", not
-"pretend to be a different device".
+force device-family / thinning / metadata validation to report success.
+The checks are skipped rather than spoofed: the goal is "treat this device as
+supported", not "pretend to be a different device". App extensions keep the
+OS and capability checks, so an app installs without the ones that cannot run.
+The processor check stays too: 64-bit-only apps are refused on 32-bit devices.
 
 **B. Store User-Agent rewrite.** Hook
 `-[NSMutableURLRequest setValue:forHTTPHeaderField:]`. When the field is
@@ -124,9 +125,9 @@ an empty state at hook time is indistinguishable from "defaults".
 | Class                     | Method                                                          | Override |
 |---------------------------|-----------------------------------------------------------------|----------|
 | `MIDaemonConfiguration`   | `-skipDeviceFamilyCheck`, `-skipThinningCheck`                  | `return YES` |
-| `MIBundle`                | `-minimumOSVersion`                                             | `return @"2.0"` |
-| `MIBundle`                | `-supportedDevices`                                             | append current device if missing |
-| `MIBundle`                | `-isCompatibleWithDeviceFamily:` and six similar `is*/validate*` methods | `return YES` |
+| `MIBundle`                | `-isApplicableToOSVersion:error:`                               | `return YES` for the running OS version, not for extensions |
+| `MIBundle`                | `-isApplicableToCurrentOSVersionWithError:`, `-isApplicableToCurrentDeviceCapabilitiesWithError:` | `return YES`, not for extensions |
+| `MIBundle`                | `-isCompatibleWithDeviceFamily:`, `-isApplicableToCurrentDeviceFamilyWithError:`, `-thinningMatchesCurrentDeviceWithError:`, `-validateAppMetadataWithError:`, `-validatePluginMetadataWithError:` | `return YES` |
 | `MIInstallableBundle`     | four `_validate*` / `_verify*` methods                          | `return YES` |
 | `MIExecutableBundle`      | `-hasOnlyAllowedWatchKitAppInfoPlistKeysForWatchKitVersion:error:` | `return YES` |
 | `MIPluginKitPluginBundle` | `-validateBundleMetadataWithError:`                             | `return YES` |

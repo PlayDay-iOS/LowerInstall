@@ -88,6 +88,12 @@ static void settingsChanged(CFNotificationCenterRef center,
     }
 }
 
+// installd leaves out app extensions that this OS or device cannot run, and
+// installs the app without them. Those checks should keep working.
+static BOOL isPlugin(id bundle) {
+    return [bundle isKindOfClass:objc_getClass("MIPluginKitPluginBundle")];
+}
+
 %group InstalldHooks
 
 %hook MIDaemonConfiguration
@@ -108,26 +114,6 @@ static void settingsChanged(CFNotificationCenterRef center,
 %end
 
 %hook MIBundle
-- (NSString *)minimumOSVersion {
-    NSString *ret = %orig;
-    if (g_enabled && g_hooksInstalld) {
-        LIInfo("MIBundle: override minimumOSVersion '%s' -> '2.0'", ret.UTF8String);
-        ret = @"2.0";
-    }
-    return ret;
-}
-- (NSArray *)supportedDevices {
-    NSArray *ret = %orig ?: @[];
-    if (g_enabled && g_hooksInstalld && ![ret containsObject:g_state.currentDevice]) {
-        LIInfo("MIBundle: inject device '%s' into supportedDevices (had: %s)",
-               g_state.currentDevice.UTF8String, ret.description.UTF8String);
-        NSMutableArray *m = [ret mutableCopy];
-        [m addObject:g_state.currentDevice];
-        ret = [[m copy] autorelease];
-        [m release];
-    }
-    return ret;
-}
 - (BOOL)isCompatibleWithDeviceFamily:(int)device {
     if (g_enabled && g_hooksInstalld) {
         LIDebug("MIBundle: bypass isCompatibleWithDeviceFamily:%d", device);
@@ -143,21 +129,24 @@ static void settingsChanged(CFNotificationCenterRef center,
     return %orig;
 }
 - (BOOL)isApplicableToCurrentOSVersionWithError:(id *)error {
-    if (g_enabled && g_hooksInstalld) {
+    if (g_enabled && g_hooksInstalld && !isPlugin(self)) {
         LIDebug("MIBundle: bypass isApplicableToCurrentOSVersionWithError");
         return YES;
     }
     return %orig;
 }
 - (BOOL)isApplicableToOSVersion:(id)arg1 error:(id *)error {
-    if (g_enabled && g_hooksInstalld) {
+    // installd also passes watchOS versions here, to leave out Watch apps it
+    // cannot handle. Only answer for the OS that is running.
+    if (g_enabled && g_hooksInstalld && !isPlugin(self) &&
+        [arg1 isEqual:g_state.currentVersion]) {
         LIDebug("MIBundle: bypass isApplicableToOSVersion:%s", [arg1 description].UTF8String);
         return YES;
     }
     return %orig;
 }
 - (BOOL)isApplicableToCurrentDeviceCapabilitiesWithError:(id *)error {
-    if (g_enabled && g_hooksInstalld) {
+    if (g_enabled && g_hooksInstalld && !isPlugin(self)) {
         LIDebug("MIBundle: bypass isApplicableToCurrentDeviceCapabilitiesWithError");
         return YES;
     }

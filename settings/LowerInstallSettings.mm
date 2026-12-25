@@ -19,7 +19,7 @@ static BOOL LISystemVersionAtLeast(NSString *version) {
 - (void)_returnKeyPressed:(id)arg1;
 @end
 
-static void LIKillProcessByName(const char *name) {
+static void LIKillProcessByName(const char *name, int signal) {
     int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0 };
     size_t size = 0;
     if (sysctl(mib, 4, NULL, &size, NULL, 0) != 0 || size == 0) return;
@@ -34,15 +34,15 @@ static void LIKillProcessByName(const char *name) {
         pid_t pid = procs[i].kp_proc.p_pid;
         if (pid > 1 && pid != self_pid &&
             strcmp(procs[i].kp_proc.p_comm, name) == 0) {
-            kill(pid, SIGTERM);
+            kill(pid, signal);
         }
     }
     free(procs);
 }
 
 static void LIRespring(void) {
-    LIKillProcessByName("backboardd");
-    LIKillProcessByName("SpringBoard");
+    LIKillProcessByName("backboardd", SIGTERM);
+    LIKillProcessByName("SpringBoard", SIGTERM);
 }
 
 @interface LowerInstallSettingsController : PSListController {
@@ -323,9 +323,10 @@ static void LIRespring(void) {
             }
         }
     }
-    LIKillProcessByName("appstored");
-    LIKillProcessByName("itunesstored");
-    LIKillProcessByName("AppStore");
+    // The daemons ignore SIGTERM while busy and would keep using deleted files
+    LIKillProcessByName("appstored", SIGKILL);
+    LIKillProcessByName("itunesstored", SIGKILL);
+    LIKillProcessByName("AppStore", SIGKILL);
 }
 
 - (void)reset {

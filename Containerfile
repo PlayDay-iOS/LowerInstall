@@ -35,15 +35,19 @@ RUN useradd -m -s /bin/bash builder \
     && echo "builder ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
     && mkdir -p $THEOS && chown builder:builder $THEOS
 
-# 3. Install Theos (CI=1 skips interactive prompts)
+# 3. Install Theos (CI=1 skips interactive prompts). Its SDK downloader asks
+#    api.github.com, which limits anonymous requests from shared CI runners;
+#    the optional github_token secret raises that limit.
 USER builder
-RUN CI=1 bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+RUN --mount=type=secret,id=github_token,mode=0444 \
+    export GITHUB_TOKEN="$(cat /run/secrets/github_token 2>/dev/null)"; CI=1 bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
 
 # 4. Remove auto-downloaded SDKs
 RUN rm -rf $THEOS/sdks/*.sdk
 
 # 5. Install iPhoneOS 12.4 SDK
-RUN $THEOS/bin/install-sdk iPhoneOS12.4
+RUN --mount=type=secret,id=github_token,mode=0444 \
+    export GITHUB_TOKEN="$(cat /run/secrets/github_token 2>/dev/null)"; $THEOS/bin/install-sdk iPhoneOS12.4
 
 # 6. Strip i386/x86_64 from top-level TBD archs so the linker doesn't
 #    mistake them for simulator libs (theos/sdks#56, still open).
